@@ -1,0 +1,127 @@
+import AppKit
+import SwiftUI
+
+@MainActor
+final class SettingsWindowController: NSWindowController {
+    init(model: AppModel) {
+        let content = SettingsView().environmentObject(model)
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 720, height: 520),
+            styleMask: [.titled, .closable, .miniaturizable],
+            backing: .buffered,
+            defer: false
+        )
+        window.title = "popup-trans 设置"
+        window.contentView = NSHostingView(rootView: content)
+        window.isReleasedWhenClosed = false
+        window.center()
+        window.standardWindowButton(.zoomButton)?.isHidden = true
+        super.init(window: window)
+    }
+
+    required init?(coder: NSCoder) {
+        nil
+    }
+
+    func present() {
+        showWindow(nil)
+        window?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+}
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    private let model = AppModel.shared
+    private let popupCoordinator = PopupCoordinator()
+    private var settingsController: SettingsWindowController?
+    private var selectionMonitor: SelectionMonitor?
+    private var statusItem: NSStatusItem?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.setActivationPolicy(.accessory)
+        model.presenter = popupCoordinator
+        settingsController = SettingsWindowController(model: model)
+        selectionMonitor = SelectionMonitor(model: model, presenter: popupCoordinator)
+        selectionMonitor?.start()
+        NSApp.servicesProvider = self
+        NSUpdateDynamicServices()
+        configureStatusItem()
+        settingsController?.present()
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        false
+    }
+
+    func menuWillOpen(_ menu: NSMenu) {
+        model.refreshSystemState()
+        if let permissionItem = menu.item(withTag: 101) {
+            permissionItem.title = model.accessibilityGranted ? "辅助功能已授权" : "辅助功能未授权"
+            permissionItem.state = model.accessibilityGranted ? .on : .off
+        }
+    }
+
+    @objc func showSettings() {
+        model.refreshSystemState()
+        settingsController?.present()
+    }
+
+    @objc func translateCurrentSelection() {
+        selectionMonitor?.translateCurrentSelection()
+    }
+
+    @objc func openAccessibilitySettings() {
+        model.openAccessibilitySettings()
+    }
+
+    @objc func quitApplication() {
+        NSApp.terminate(nil)
+    }
+
+    @objc func translateSelection(
+        _ pasteboard: NSPasteboard,
+        userData: String,
+        error: AutoreleasingUnsafeMutablePointer<NSString?>
+    ) {
+        guard let text = pasteboard.string(forType: .string), !text.isEmpty else {
+            error.pointee = "没有可翻译的文字" as NSString
+            return
+        }
+        model.translate(text: text, anchor: NSEvent.mouseLocation)
+    }
+
+    private func configureStatusItem() {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        if let button = item.button {
+            button.image = NSImage(systemSymbolName: "character.book.closed.fill", accessibilityDescription: "popup-trans")
+            button.image?.isTemplate = true
+            button.toolTip = "popup-trans"
+        }
+
+        let menu = NSMenu()
+        menu.delegate = self
+
+        let translateItem = NSMenuItem(title: "翻译当前选中内容", action: #selector(translateCurrentSelection), keyEquivalent: "t")
+        translateItem.keyEquivalentModifierMask = [.command, .option]
+        translateItem.target = self
+        menu.addItem(translateItem)
+
+        let settingsItem = NSMenuItem(title: "设置…", action: #selector(showSettings), keyEquivalent: ",")
+        settingsItem.target = self
+        menu.addItem(settingsItem)
+
+        let permissionItem = NSMenuItem(title: "辅助功能未授权", action: #selector(openAccessibilitySettings), keyEquivalent: "")
+        permissionItem.target = self
+        permissionItem.tag = 101
+        menu.addItem(permissionItem)
+
+        menu.addItem(.separator())
+        let quitItem = NSMenuItem(title: "退出 popup-trans", action: #selector(quitApplication), keyEquivalent: "q")
+        quitItem.target = self
+        menu.addItem(quitItem)
+
+        item.menu = menu
+        statusItem = item
+    }
+}
