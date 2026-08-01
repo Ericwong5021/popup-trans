@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="smart-popup 是一款原生 macOS 智能浮窗。选中文字后，直接翻译、解释、问答或运行自己的提示词。">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="smart-popup｜选中文字，下一步就在原地完成">
+  <meta property="og:description" content="原生 macOS、开源、BYOK 的智能文本浮窗。">
+  <meta property="og:url" content="https://ericwong5021.github.io/smart-popup/">
+  <meta property="og:image" content="https://ericwong5021.github.io/smart-popup/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="smart-popup｜选中文字，下一步就在原地完成">
+  <meta name="twitter:description" content="原生 macOS、开源、BYOK 的智能文本浮窗。">
+  <meta name="twitter:image" content="https://ericwong5021.github.io/smart-popup/og.png">
+  <title>smart-popup｜原生 macOS 智能文本浮窗</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到主要内容</a>
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="smart-popup 首页">
+      <span class="brand-mark" aria-hidden="true"><span>✦</span></span>
+      <span class="brand-word" lang="en">smart-popup</span>
+    </a>
+    <div class="header-meta">
+      <span class="platform-note">macOS 14+</span>
+      <a class="github-link" href="https://github.com/Ericwong5021/smart-popup" target="_blank" rel="noreferrer">
+        <span>GitHub</span>
+        <span aria-hidden="true">↗</span>
+      </a>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="hero" id="top">
+      <div class="hero-copy" data-reveal>
+        <p class="eyebrow"><span></span>原生 macOS 智能浮窗</p>
+        <h1>选中文字，<br>下一步就在原地完成</h1>
+        <p class="hero-lead">翻译、解释、问答，或用自己的提示词处理内容。smart-popup 常驻菜单栏，用你配置的模型，不打断当前工作。</p>
+        <div class="hero-action">
+          <a class="primary-button" href="https://github.com/Ericwong5021/smart-popup" target="_blank" rel="noreferrer">
+            <span>在 GitHub 查看</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+          <p>MIT 开源 · 自带 API Key</p>
+        </div>
+      </div>
+
+      <div class="hero-product" data-reveal>
+        <div class="desktop-stage">
+          <div class="document-window">
+            <div class="window-chrome" aria-hidden="true">
+              <span></span><span></span><span></span>
+              <p>Notes</p>
+            </div>
+            <div class="document-content">
+              <p class="document-label">READING NOTES</p>
+              <h2>Good tools keep the thought in view.</h2>
+              <p class="document-text">The best interface is the one that appears at the exact moment it becomes useful. <mark>Context should decide the next action</mark>, not another trip through menus.</p>
+              <p class="document-text muted-line">Less switching, more understanding.</p>
+            </div>
+          </div>
+
+          <div class="selection-popover" aria-label="smart-popup 功能演示">
+            <div class="action-bar" role="group" aria-label="演示功能">
+              <button class="demo-action is-active" type="button" data-action="translate">翻译</button>
+              <button class="demo-action" type="button" data-action="explain">解释</button>
+              <button class="demo-action" type="button" data-action="ask">问答</button>
+              <button class="demo-action" type="button" data-action="polish">润色</button>
+            </div>
+            <div class="result-panel" aria-live="polite">
+              <div class="result-heading">
+                <div>
+                  <span class="mini-mark" aria-hidden="true">✦</span>
+                  <strong>smart-popup</strong>
+                  <span class="result-mode">· 翻译</span>
+                </div>
+                <span class="result-status">已完成</span>
+              </div>
+              <p class="result-text">上下文应该决定下一步操作，而不是让你再去翻找菜单。</p>
+              <div class="result-footer">
+                <span>由你配置的模型生成</span>
+                <span>⌘ C 复制</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="cursor-badge" aria-hidden="true">
+            <span class="cursor-arrow">↖</span>
+            <span>Option</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="proof-strip" aria-label="产品特点" data-reveal>
+      <div><strong>SwiftUI</strong><span>原生构建</span></div>
+      <div><strong>BYOK</strong><span>使用自己的 Key</span></div>
+      <div><strong>OpenAI API</strong><span>兼容协议</span></div>
+      <div><strong>MIT</strong><span>开放源码</span></div>
+    </section>
+
+    <section class="feature-section" id="features">
+      <div class="section-intro" data-reveal>
+        <p class="section-index">01 / 就地完成</p>
+        <h2>理解文本，不必离开文本</h2>
+        <p>动作栏贴着选区出现，结果也留在附近。你的视线、上下文和当前应用始终在原位。</p>
+      </div>
+      <div class="workflow-rail" data-reveal>
+        <div class="workflow-source">
+          <span>邮件 · 产品反馈</span>
+          <p>Could we make the onboarding copy feel more reassuring without adding another step?</p>
+          <i aria-hidden="true"></i>
+        </div>
+        <div class="workflow-action">
+          <span>解释</span>
+          <b aria-hidden="true">→</b>
+          <span>问答</span>
+          <b aria-hidden="true">→</b>
+          <span>润色</span>
+        </div>
+        <div class="workflow-result">
+          <span>✦ smart-popup · 润色</span>
+          <p>Can we make the onboarding copy feel more reassuring while keeping the flow just as simple?</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="feature-section shortcuts-section">
+      <div class="shortcut-board" data-reveal>
+        <div class="shortcut-row featured-shortcut">
+          <div class="shortcut-keys"><kbd>选中文字</kbd></div>
+          <div>
+            <strong>显示功能栏</strong>
+            <span>直接选择翻译、解释、问答或自定义功能</span>
+          </div>
+        </div>
+        <div class="shortcut-row">
+          <div class="shortcut-keys"><kbd>⌥</kbd></div>
+          <div>
+            <strong>立即翻译</strong>
+            <span>功能栏出现后按一下 Option</span>
+          </div>
+        </div>
+        <div class="shortcut-row">
+          <div class="shortcut-keys"><kbd>⌘ C</kbd><kbd>⌘ C</kbd></div>
+          <div>
+            <strong>双击复制</strong>
+            <span>不移动鼠标，直接显示翻译结果</span>
+          </div>
+        </div>
+        <div class="shortcut-row">
+          <div class="shortcut-keys"><kbd>右键</kbd></div>
+          <div>
+            <strong>系统服务</strong>
+            <span>从任意支持的应用发起翻译</span>
+          </div>
+        </div>
+      </div>
+      <div class="section-intro align-end" data-reveal>
+        <p class="section-index">02 / 随手可用</p>
+        <h2>顺着习惯触发，不背新的流程</h2>
+        <p>鼠标、键盘和系统右键菜单都能成为入口。选择最自然的一种，其他方式安静待命。</p>
+      </div>
+    </section>
+
+    <section class="feature-section actions-section">
+      <div class="section-intro" data-reveal>
+        <p class="section-index">03 / 由你定义</p>
+        <h2>不止翻译，把常用提示词变成动作</h2>
+        <p>内置翻译、解释和问答，也能添加自己的文本功能。排序、开关和提示词都由你控制。</p>
+      </div>
+      <div class="action-composer" data-reveal>
+        <div class="action-list">
+          <div class="action-list-heading"><span>浮窗动作</span><span>显示</span></div>
+          <div class="action-item active"><i>译</i><div><strong>翻译</strong><span>自动识别语言并翻译</span></div><em>内置</em><b aria-hidden="true"></b></div>
+          <div class="action-item active"><i>释</i><div><strong>解释</strong><span>理解概念、语义和上下文</span></div><em>内置</em><b aria-hidden="true"></b></div>
+          <div class="action-item active"><i>问</i><div><strong>问答</strong><span>结合选中内容回答问题</span></div><em>内置</em><b aria-hidden="true"></b></div>
+          <div class="action-item active custom-item"><i>✦</i><div><strong>润色</strong><span>保持语气，让表达更清楚</span></div><em>自定义</em><b aria-hidden="true"></b></div>
+        </div>
+        <div class="composer-note">
+          <span>自定义提示词</span>
+          <p>让这段文字更自然、准确，保留原意和语气。只返回修改后的文字。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="privacy-section" id="privacy">
+      <div class="privacy-copy" data-reveal>
+        <p class="section-index">04 / 保持边界</p>
+        <h2>你的 Key，你的模型，<br>你的数据路径</h2>
+      </div>
+      <div class="privacy-details" data-reveal>
+        <p class="privacy-lead">smart-popup 不提供中转服务。请求只发送到你配置的兼容 OpenAI API，Key 保存在本机。</p>
+        <div class="local-path">
+          <span>本地配置</span>
+          <code>~/.smart-popup/setting.json</code>
+        </div>
+        <div class="privacy-points">
+          <p><span>01</span>网站不使用 Cookie 或分析脚本</p>
+          <p><span>02</span>应用配置保存在你的 Mac</p>
+          <p><span>03</span>服务地址和模型由你选择</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="closing-section" id="start" data-reveal>
+      <div>
+        <span class="closing-mark" aria-hidden="true">✦</span>
+        <p class="section-index">选中即用</p>
+        <h2>把下一步，放回文字旁边</h2>
+      </div>
+      <div class="closing-action">
+        <p>smart-popup 目前通过 GitHub 开源。查看源码、构建应用，或参与完善这个轻量的 macOS 工具。</p>
+        <a class="primary-button dark-button" href="https://github.com/Ericwong5021/smart-popup" target="_blank" rel="noreferrer">
+          <span>前往 GitHub</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div>
+      <span class="brand-word" lang="en">smart-popup</span>
+      <span>原生 macOS 智能文本浮窗</span>
+    </div>
+    <div class="footer-links">
+      <a href="#privacy">隐私</a>
+      <a href="https://github.com/Ericwong5021/smart-popup/blob/main/LICENSE" target="_blank" rel="noreferrer">MIT 许可</a>
+      <a href="https://github.com/Ericwong5021/smart-popup" target="_blank" rel="noreferrer">GitHub</a>
+    </div>
+  </footer>
+</body>
+</html>
