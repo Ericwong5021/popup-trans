@@ -6,9 +6,8 @@ enum SettingsStore {
     }
 
     private static let directoryURL = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent(".popup-trans", isDirectory: true)
+        .appendingPathComponent(".smart-popup", isDirectory: true)
     private static let fileURL = directoryURL.appendingPathComponent("setting.json")
-
     static func readAPIKey() -> String {
         guard let data = try? Data(contentsOf: fileURL),
               let settings = try? JSONDecoder().decode(Settings.self, from: data) else {

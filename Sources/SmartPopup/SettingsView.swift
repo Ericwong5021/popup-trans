@@ -4,6 +4,7 @@ import SwiftUI
 enum SettingsTab: String, CaseIterable, Identifiable {
     case general
     case api
+    case actions
     case popup
     case about
 
@@ -13,7 +14,8 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         switch self {
         case .general: "通用"
         case .api: "API"
-        case .popup: "弹出菜单"
+        case .actions: "功能"
+        case .popup: "浮窗"
         case .about: "关于"
         }
     }
@@ -22,6 +24,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         switch self {
         case .general: "gearshape"
         case .api: "key.horizontal"
+        case .actions: "square.grid.2x2"
         case .popup: "text.cursor"
         case .about: "info.circle"
         }
@@ -48,6 +51,8 @@ struct SettingsView: View {
                     GeneralSettingsView()
                 case .api:
                     APISettingsView()
+                case .actions:
+                    ActionSettingsView()
                 case .popup:
                     PopupSettingsView()
                 case .about:
@@ -67,15 +72,15 @@ struct SettingsView: View {
     private var header: some View {
         HStack(spacing: 16) {
             HStack(spacing: 9) {
-                Image(systemName: "character.book.closed.fill")
+                Image(systemName: "wand.and.stars")
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(BrandStyle.accent)
                     .frame(width: 32, height: 32)
                     .background(BrandStyle.softAccent, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("popup-trans")
+                    Text("smart-popup")
                         .font(.system(size: 14, weight: .semibold))
-                    Text("选中即译")
+                    Text("选中即用")
                         .font(.system(size: 10))
                         .foregroundStyle(.secondary)
                 }
@@ -117,7 +122,7 @@ struct GeneralSettingsView: View {
     @EnvironmentObject private var model: AppModel
 
     var body: some View {
-        SettingsPage(title: "通用", subtitle: "让 popup-trans 常驻菜单栏，随时处理选中文字") {
+        SettingsPage(title: "通用", subtitle: "让 smart-popup 常驻菜单栏，随时处理选中文字") {
             SettingsSection(title: "系统权限") {
                 HStack(spacing: 14) {
                     Image(systemName: model.accessibilityGranted ? "checkmark.shield.fill" : "exclamationmark.shield.fill")
@@ -147,7 +152,7 @@ struct GeneralSettingsView: View {
             }
 
             SettingsSection(title: "启动") {
-                Toggle("登录时启动 popup-trans", isOn: Binding(
+                Toggle("登录时启动 smart-popup", isOn: Binding(
                     get: { model.launchAtLogin },
                     set: { model.setLaunchAtLogin($0) }
                 ))
@@ -160,7 +165,7 @@ struct GeneralSettingsView: View {
                 }
             }
 
-            SettingsSection(title: "翻译结果") {
+            SettingsSection(title: "结果展示") {
                 HStack {
                     Text("字体大小")
                     Slider(value: $model.fontSize, in: 12...20, step: 1)
@@ -182,7 +187,7 @@ struct APISettingsView: View {
     private let languages = ["简体中文", "繁體中文", "英语", "日语", "韩语", "法语", "德语", "西班牙语"]
 
     var body: some View {
-        SettingsPage(title: "大模型", subtitle: "使用你自己的兼容 OpenAI API，配置保存在 ~/.popup-trans/setting.json") {
+        SettingsPage(title: "大模型", subtitle: "使用你自己的兼容 OpenAI API，配置保存在 ~/.smart-popup/setting.json") {
             SettingsSection(title: "连接") {
                 SettingsField(label: "协议类型") {
                     HStack {
@@ -228,7 +233,7 @@ struct APISettingsView: View {
                 }
             }
 
-            SettingsSection(title: "语言") {
+            SettingsSection(title: "输出语言") {
                 HStack(spacing: 12) {
                     Picker("默认翻译为", selection: $model.targetLanguage) {
                         ForEach(languages, id: \.self) { Text($0) }
@@ -276,12 +281,19 @@ struct PopupSettingsView: View {
     @EnvironmentObject private var model: AppModel
     private let previewText = "Select any sentence to translate"
 
+    private var previewActionWidth: CGFloat {
+        let widths = model.enabledActions.reduce(CGFloat.zero) { partial, action in
+            partial + max(70, CGFloat(action.title.count * 13 + 38))
+        }
+        return min(620, widths + CGFloat(max(0, model.enabledActions.count - 1)) + 8)
+    }
+
     var body: some View {
-        SettingsPage(title: "弹出菜单", subtitle: "保持低打扰，同时保留键盘与右键菜单入口") {
+        SettingsPage(title: "浮窗", subtitle: "保持低打扰，同时保留键盘与右键菜单入口") {
             SettingsSection(title: "触发方式") {
-                Toggle("选中文字后显示「译」按钮", isOn: $model.selectionPopupEnabled)
+                Toggle("选中文字后显示功能栏", isOn: $model.selectionPopupEnabled)
                     .toggleStyle(.checkbox)
-                Text("按钮出现后，按一下 Option 可直接翻译，无需移动鼠标。")
+                Text("功能栏出现后可选择翻译、解释、问答或自定义功能；按一下 Option 可直接翻译。")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                 Toggle("双击 ⌘C 后直接翻译", isOn: $model.doubleCopyEnabled)
@@ -304,7 +316,7 @@ struct PopupSettingsView: View {
                         .font(.system(size: 20))
                         .foregroundStyle(BrandStyle.accent)
                     VStack(alignment: .leading, spacing: 5) {
-                        Text("使用 popup-trans 翻译")
+                        Text("使用 smart-popup 翻译")
                             .font(.system(size: 13, weight: .semibold))
                         Text("在外部应用中，选中文字后右键，选择“服务”中的翻译命令；本页预览可直接右键。")
                             .font(.system(size: 12))
@@ -314,23 +326,20 @@ struct PopupSettingsView: View {
             }
 
             SettingsSection(title: "预览") {
-                HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 9) {
                     PreviewSelectableText(text: previewText) { text in
                         model.translate(text: text, anchor: NSEvent.mouseLocation)
                     }
                     .frame(width: 220, height: 20, alignment: .leading)
-                    Spacer()
-                    Button {
-                        model.translate(text: previewText, anchor: NSEvent.mouseLocation)
-                    } label: {
-                        Text("译")
-                            .font(.system(size: 13, weight: .bold))
-                            .foregroundStyle(.white)
-                            .frame(width: 34, height: 32)
-                            .background(BrandStyle.accent, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+
+                    SelectionActionView(actions: model.enabledActions) { action in
+                        model.perform(
+                            action: action,
+                            text: previewText,
+                            anchor: NSEvent.mouseLocation
+                        )
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("翻译预览文字")
+                    .frame(width: previewActionWidth, height: 44, alignment: .leading)
                 }
             }
         }
@@ -366,11 +375,11 @@ private final class PreviewTextView: NSTextView {
     override func menu(for event: NSEvent) -> NSMenu? {
         let menu = super.menu(for: event) ?? NSMenu()
         let item = NSMenuItem(
-            title: "使用 popup-trans 翻译",
+            title: "使用 smart-popup 翻译",
             action: #selector(translateSelectedText),
             keyEquivalent: ""
         )
-        item.image = NSImage(systemSymbolName: "character.book.closed.fill", accessibilityDescription: nil)
+        item.image = NSImage(systemSymbolName: "wand.and.stars", accessibilityDescription: nil)
         item.target = self
         menu.insertItem(item, at: 0)
         menu.insertItem(.separator(), at: 1)
@@ -393,20 +402,20 @@ struct AboutView: View {
     var body: some View {
         VStack(spacing: 16) {
             Spacer()
-            Image(systemName: "character.book.closed.fill")
+            Image(systemName: "wand.and.stars")
                 .font(.system(size: 42, weight: .semibold))
                 .foregroundStyle(BrandStyle.accent)
                 .frame(width: 84, height: 84)
                 .background(BrandStyle.softAccent, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            Text("popup-trans")
+            Text("smart-popup")
                 .font(.system(size: 24, weight: .semibold))
             Text("版本 0.1.0")
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
-            Text("开源、BYOK、原生 macOS 选中翻译")
+            Text("开源、BYOK、原生 macOS 智能浮窗")
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
-            Text("API Key 保存在 ~/.popup-trans/setting.json，翻译请求只发送到你配置的服务。")
+            Text("API Key 保存在 ~/.smart-popup/setting.json，请求只发送到你配置的服务。")
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
             Spacer()

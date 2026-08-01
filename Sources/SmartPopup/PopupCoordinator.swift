@@ -7,9 +7,24 @@ final class ResultPanelState: ObservableObject {
     @Published var source = ""
     @Published var result = ""
     @Published var error = ""
+    @Published var question = ""
     @Published var isLoading = false
     @Published var fontSize = 15.0
     @Published var targetLanguage = "简体中文"
+    @Published var action = SmartAction.builtIns[0]
+
+    var actionDetail: String {
+        switch action.kind {
+        case .translate:
+            return "译为 \(targetLanguage)"
+        case .explain:
+            return "快速理解选中内容"
+        case .ask:
+            return "基于选中内容回答"
+        case .custom:
+            return "自定义功能"
+        }
+    }
 }
 
 final class InteractivePanel: NSPanel {
@@ -27,10 +42,13 @@ final class InteractivePanel: NSPanel {
 final class PopupCoordinator: NSObject {
     private let state = ResultPanelState()
     private var actionPanel: InteractivePanel?
+    private var questionPanel: InteractivePanel?
     private var compactPanel: InteractivePanel?
     private var resultPanel: InteractivePanel?
     private var actionDismissTask: Task<Void, Never>?
     private var lastAnchor: NSPoint?
+    private var lastAction = SmartAction.builtIns[0]
+    private var lastQuestion: String?
 
     var isActionVisible: Bool {
         actionPanel?.isVisible == true
@@ -38,18 +56,21 @@ final class PopupCoordinator: NSObject {
 
     func showAction(for text: String, at point: NSPoint) {
         hideAction()
+        let actions = AppModel.shared.enabledActions
+        guard !actions.isEmpty else { return }
+        let size = actionPanelSize(for: actions)
         let panel = InteractivePanel(
-            contentRect: NSRect(x: 0, y: 0, width: 40, height: 38),
+            contentRect: NSRect(origin: .zero, size: size),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
         )
         configureTransientPanel(panel, level: .popUpMenu)
-        panel.contentView = NSHostingView(rootView: SelectionActionView {
-            self.hideAction()
-            AppModel.shared.translate(text: text, anchor: point)
+        panel.contentView = NSHostingView(rootView: SelectionActionView(actions: actions) { [weak self] action in
+            self?.hideAction()
+            AppModel.shared.perform(action: action, text: text, anchor: point)
         })
-        panel.setFrameOrigin(clampedOrigin(for: panel.frame.size, near: point, gap: 8))
+        panel.setFrameOrigin(clampedOrigin(for: size, near: point, gap: 8))
         panel.alphaValue = 0
         panel.orderFrontRegardless()
         NSAnimationContext.runAnimationGroup { context in
@@ -59,10 +80,45 @@ final class PopupCoordinator: NSObject {
         }
         actionPanel = panel
         actionDismissTask = Task { @MainActor [weak self, weak panel] in
-            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            try? await Task.sleep(nanoseconds: 5_000_000_000)
             guard !Task.isCancelled, let self, self.actionPanel === panel else { return }
             self.hideAction()
         }
+    }
+
+    func showQuestion(source: String, action: SmartAction, anchor: NSPoint?) {
+        hideAction()
+        hideQuestion()
+        let point = anchor ?? NSEvent.mouseLocation
+        lastAnchor = point
+        lastAction = action
+        lastQuestion = nil
+        let size = NSSize(width: 380, height: 146)
+        let panel = InteractivePanel(
+            contentRect: NSRect(origin: .zero, size: size),
+            styleMask: [.borderless],
+            backing: .buffered,
+            defer: false
+        )
+        configureTransientPanel(panel, level: .popUpMenu)
+        panel.onEscape = { [weak self] in self?.hideQuestion() }
+        panel.contentView = NSHostingView(rootView: QuestionComposerView(
+            action: action,
+            cancel: { [weak self] in self?.hideQuestion() },
+            submit: { [weak self] question in
+                self?.hideQuestion()
+                AppModel.shared.perform(
+                    action: action,
+                    text: source,
+                    anchor: point,
+                    question: question
+                )
+            }
+        ))
+        panel.setFrameOrigin(clampedOrigin(for: size, near: point, gap: 10))
+        questionPanel = panel
+        NSApp.activate(ignoringOtherApps: true)
+        panel.makeKeyAndOrderFront(nil)
     }
 
     func hideAction() {
@@ -74,6 +130,7 @@ final class PopupCoordinator: NSObject {
 
     func hideTransientPanels() {
         hideAction()
+        hideQuestion()
         hideCompact()
     }
 
@@ -81,42 +138,67 @@ final class PopupCoordinator: NSObject {
         if let actionPanel, actionPanel.isVisible, !actionPanel.frame.contains(point) {
             hideAction()
         }
+        if let questionPanel, questionPanel.isVisible, !questionPanel.frame.contains(point) {
+            hideQuestion()
+        }
         if let compactPanel, compactPanel.isVisible, !compactPanel.frame.contains(point) {
             hideCompact()
         }
     }
 
-    func showLoading(source: String, anchor: NSPoint?) {
+    func showLoading(
+        source: String,
+        action: SmartAction,
+        question: String?,
+        anchor: NSPoint?
+    ) {
+        hideAction()
+        hideQuestion()
         state.source = source
         state.result = ""
         state.error = ""
+        state.question = question ?? ""
         state.isLoading = true
         state.fontSize = AppModel.shared.fontSize
         state.targetLanguage = AppModel.shared.targetLanguage
+        state.action = action
+        lastAction = action
+        lastQuestion = question
         lastAnchor = anchor ?? NSEvent.mouseLocation
         if resultPanel?.isVisible != true {
             showCompactPanel(anchor: lastAnchor)
         }
     }
 
-    func showResult(source: String, result: String) {
+    func showResult(source: String, result: String, action: SmartAction) {
         state.source = source
         state.result = result
         state.error = ""
         state.isLoading = false
+        state.action = action
         if resultPanel?.isVisible != true {
             showCompactPanel(anchor: lastAnchor)
         }
         resizeCompactPanel()
     }
 
-    func showError(source: String, message: String, anchor: NSPoint?) {
+    func showError(
+        source: String,
+        action: SmartAction,
+        question: String? = nil,
+        message: String,
+        anchor: NSPoint?
+    ) {
         state.source = source
         state.result = ""
         state.error = message
+        state.question = question ?? ""
         state.isLoading = false
         state.fontSize = AppModel.shared.fontSize
         state.targetLanguage = AppModel.shared.targetLanguage
+        state.action = action
+        lastAction = action
+        lastQuestion = question
         lastAnchor = anchor ?? NSEvent.mouseLocation
         if resultPanel?.isVisible != true {
             showCompactPanel(anchor: lastAnchor)
@@ -136,13 +218,10 @@ final class PopupCoordinator: NSObject {
             configureTransientPanel(panel, level: .popUpMenu)
             panel.becomesKeyOnlyIfNeeded = true
             panel.onEscape = { [weak self] in self?.hideCompact() }
-            panel.contentView = NSHostingView(rootView: CompactTranslationView(
+            panel.contentView = NSHostingView(rootView: CompactResultView(
                 state: state,
                 close: { [weak self] in self?.hideCompact() },
-                retry: { [weak self] in
-                    guard let self else { return }
-                    AppModel.shared.translate(text: self.state.source, anchor: self.lastAnchor)
-                },
+                retry: { [weak self] in self?.retryLastAction() },
                 expand: { [weak self] in self?.expandResult() }
             ))
             compactPanel = panel
@@ -157,6 +236,11 @@ final class PopupCoordinator: NSObject {
             context.timingFunction = CAMediaTimingFunction(name: .easeOut)
             panel.animator().alphaValue = 1
         }
+    }
+
+    private func hideQuestion() {
+        questionPanel?.orderOut(nil)
+        questionPanel = nil
     }
 
     private func hideCompact() {
@@ -186,6 +270,15 @@ final class PopupCoordinator: NSObject {
         return NSSize(width: 360, height: 238)
     }
 
+    private func retryLastAction() {
+        AppModel.shared.perform(
+            action: lastAction,
+            text: state.source,
+            anchor: lastAnchor,
+            question: lastQuestion
+        )
+    }
+
     private func expandResult() {
         hideCompact()
         showResultPanel()
@@ -199,7 +292,7 @@ final class PopupCoordinator: NSObject {
                 backing: .buffered,
                 defer: false
             )
-            panel.title = "popup-trans"
+            panel.title = "smart-popup"
             panel.titleVisibility = .hidden
             panel.titlebarAppearsTransparent = true
             panel.level = .floating
@@ -207,10 +300,10 @@ final class PopupCoordinator: NSObject {
             panel.minSize = NSSize(width: 380, height: 240)
             panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
             panel.onEscape = { panel.orderOut(nil) }
-            panel.contentView = NSHostingView(rootView: TranslationResultView(state: state) {
+            panel.contentView = NSHostingView(rootView: SmartResultView(state: state) {
                 panel.orderOut(nil)
-            } retry: {
-                AppModel.shared.translate(text: self.state.source, anchor: self.lastAnchor)
+            } retry: { [weak self] in
+                self?.retryLastAction()
             })
             resultPanel = panel
         }
@@ -227,6 +320,14 @@ final class PopupCoordinator: NSObject {
             context.timingFunction = CAMediaTimingFunction(name: .easeOut)
             panel.animator().alphaValue = 1
         }
+    }
+
+    private func actionPanelSize(for actions: [SmartAction]) -> NSSize {
+        let buttonWidths = actions.reduce(CGFloat.zero) { partial, action in
+            partial + max(70, CGFloat(action.title.count * 13 + 38))
+        }
+        let dividers = CGFloat(max(0, actions.count - 1))
+        return NSSize(width: min(620, buttonWidths + dividers + 8), height: 44)
     }
 
     private func configureTransientPanel(_ panel: InteractivePanel, level: NSWindow.Level) {
@@ -254,37 +355,138 @@ final class PopupCoordinator: NSObject {
 }
 
 struct SelectionActionView: View {
+    let actions: [SmartAction]
+    let action: (SmartAction) -> Void
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 0) {
+                ForEach(Array(actions.enumerated()), id: \.element.id) { index, item in
+                    SelectionActionButton(item: item) {
+                        action(item)
+                    }
+                    if index < actions.count - 1 {
+                        Divider()
+                            .frame(height: 19)
+                            .padding(.horizontal, 1)
+                    }
+                }
+            }
+            .padding(4)
+        }
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .stroke(Color.primary.opacity(0.16), lineWidth: 0.7)
+        }
+        .shadow(color: .black.opacity(0.18), radius: 7, y: 2)
+    }
+}
+
+private struct SelectionActionButton: View {
+    let item: SmartAction
     let action: () -> Void
+    @State private var isHovered = false
 
     var body: some View {
         Button(action: action) {
-            Text("译")
-                .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(.white)
-                .frame(width: 34, height: 32)
-                .background(BrandStyle.accent, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .stroke(.white.opacity(0.18), lineWidth: 1)
-                }
-                .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            HStack(spacing: 6) {
+                Image(systemName: item.icon)
+                    .font(.system(size: 12, weight: .medium))
+                Text(item.title)
+                    .font(.system(size: 12, weight: .semibold))
+                    .lineLimit(1)
+            }
+            .foregroundStyle(Color.primary.opacity(0.9))
+            .padding(.horizontal, 10)
+            .frame(minWidth: 62)
+            .frame(height: 36)
+            .background(
+                isHovered ? Color.primary.opacity(0.09) : Color.clear,
+                in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
         .buttonStyle(PressScaleButtonStyle())
-        .padding(3)
-        .accessibilityLabel("翻译选中文字")
-        .accessibilityHint("显示紧凑翻译结果")
+        .onHover { isHovered = $0 }
+        .accessibilityLabel(item.title)
     }
 }
 
 private struct PressScaleButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.92 : 1)
-            .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .animation(.easeOut(duration: 0.09), value: configuration.isPressed)
     }
 }
 
-struct CompactTranslationView: View {
+private struct QuestionComposerView: View {
+    let action: SmartAction
+    let cancel: () -> Void
+    let submit: (String) -> Void
+    @State private var question = ""
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            HStack(spacing: 8) {
+                Image(systemName: action.icon)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(BrandStyle.accent)
+                    .frame(width: 26, height: 26)
+                    .background(BrandStyle.softAccent, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                Text("围绕选中内容提问")
+                    .font(.system(size: 13, weight: .semibold))
+                Spacer()
+                Button(action: cancel) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 10, weight: .semibold))
+                        .frame(width: 24, height: 24)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("取消问答")
+            }
+
+            HStack(spacing: 8) {
+                TextField("输入你想问的问题", text: $question)
+                    .textFieldStyle(.plain)
+                    .focused($isFocused)
+                    .onSubmit(send)
+                    .padding(.horizontal, 10)
+                    .frame(height: 34)
+                    .background(
+                        Color(nsColor: .textBackgroundColor).opacity(0.9),
+                        in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    )
+                Button("发送", action: send)
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.regular)
+                    .disabled(question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+        }
+        .padding(13)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(Color.primary.opacity(0.14), lineWidth: 0.7)
+        }
+        .shadow(color: .black.opacity(0.2), radius: 10, y: 3)
+        .onAppear {
+            DispatchQueue.main.async {
+                isFocused = true
+            }
+        }
+    }
+
+    private func send() {
+        let trimmed = question.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        submit(trimmed)
+    }
+}
+
+struct CompactResultView: View {
     @ObservedObject var state: ResultPanelState
     let close: () -> Void
     let retry: () -> Void
@@ -293,15 +495,15 @@ struct CompactTranslationView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 9) {
-                Image(systemName: "character.book.closed.fill")
+                Image(systemName: state.action.icon)
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(BrandStyle.accent)
                     .frame(width: 26, height: 26)
                     .background(BrandStyle.softAccent, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(state.isLoading ? "正在翻译" : "翻译")
+                    Text(state.isLoading ? "正在执行\(state.action.title)" : state.action.title)
                         .font(.system(size: 12, weight: .semibold))
-                    Text("译为 \(state.targetLanguage)")
+                    Text(state.actionDetail)
                         .font(.system(size: 9))
                         .foregroundStyle(.secondary)
                 }
@@ -312,7 +514,7 @@ struct CompactTranslationView: View {
                         .frame(width: 26, height: 26)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("关闭翻译")
+                .accessibilityLabel("关闭结果")
             }
             .padding(.horizontal, 13)
             .padding(.top, 11)
@@ -330,7 +532,7 @@ struct CompactTranslationView: View {
                 .padding(.top, 8)
             } else if !state.error.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {
-                    Label("翻译失败", systemImage: "exclamationmark.triangle.fill")
+                    Label("执行失败", systemImage: "exclamationmark.triangle.fill")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(.orange)
                     Text(state.error)
@@ -368,7 +570,7 @@ struct CompactTranslationView: View {
                             .frame(width: 20, height: 20)
                     }
                     .buttonStyle(.borderless)
-                    .accessibilityLabel("重新翻译")
+                    .accessibilityLabel("重新执行")
 
                     Spacer()
 
@@ -384,7 +586,7 @@ struct CompactTranslationView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(.regularMaterial)
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -393,7 +595,7 @@ struct CompactTranslationView: View {
     }
 }
 
-struct TranslationResultView: View {
+struct SmartResultView: View {
     @ObservedObject var state: ResultPanelState
     let close: () -> Void
     let retry: () -> Void
@@ -402,10 +604,13 @@ struct TranslationResultView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 9) {
-                Image(systemName: "character.book.closed.fill")
+                Image(systemName: "wand.and.stars")
                     .foregroundStyle(BrandStyle.accent)
-                Text("popup-trans")
+                Text("smart-popup")
                     .font(.system(size: 13, weight: .semibold))
+                Text("· \(state.action.title)")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
                 Spacer()
                 Button(action: close) {
                     Image(systemName: "xmark")
@@ -426,14 +631,14 @@ struct TranslationResultView: View {
                     VStack(spacing: 12) {
                         ProgressView()
                             .controlSize(.small)
-                        Text("正在翻译")
+                        Text("正在执行\(state.action.title)")
                             .font(.system(size: 12))
                             .foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if !state.error.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
-                        Label("翻译失败", systemImage: "exclamationmark.triangle.fill")
+                        Label("执行失败", systemImage: "exclamationmark.triangle.fill")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(.orange)
                         Text(state.error)
@@ -454,13 +659,19 @@ struct TranslationResultView: View {
                                 .textSelection(.enabled)
                                 .frame(maxWidth: .infinity, alignment: .leading)
 
-                            DisclosureGroup("查看原文", isExpanded: $showsSource) {
-                                Text(state.source)
-                                    .font(.system(size: 12))
-                                    .foregroundStyle(.secondary)
-                                    .textSelection(.enabled)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(.top, 6)
+                            DisclosureGroup("查看上下文", isExpanded: $showsSource) {
+                                VStack(alignment: .leading, spacing: 8) {
+                                    if !state.question.isEmpty {
+                                        Text(state.question)
+                                            .font(.system(size: 12, weight: .medium))
+                                    }
+                                    Text(state.source)
+                                        .font(.system(size: 12))
+                                        .foregroundStyle(.secondary)
+                                        .textSelection(.enabled)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.top, 6)
                             }
                             .font(.system(size: 11, weight: .medium))
                         }
@@ -476,7 +687,7 @@ struct TranslationResultView: View {
                         .font(.system(size: 10))
                         .foregroundStyle(.secondary)
                     Spacer()
-                    Button("重新翻译", action: retry)
+                    Button("重新执行", action: retry)
                     Button {
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(state.result, forType: .string)

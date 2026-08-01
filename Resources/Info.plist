@@ -5,15 +5,15 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>zh_CN</string>
     <key>CFBundleDisplayName</key>
-    <string>popup-trans</string>
+    <string>smart-popup</string>
     <key>CFBundleExecutable</key>
-    <string>popup-trans</string>
+    <string>smart-popup</string>
     <key>CFBundleIdentifier</key>
-    <string>app.popuptrans.PopupTrans</string>
+    <string>app.smartpopup.SmartPopup</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>popup-trans</string>
+    <string>smart-popup</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
@@ -34,12 +34,12 @@
             <key>NSMenuItem</key>
             <dict>
                 <key>default</key>
-                <string>使用 popup-trans 翻译</string>
+                <string>使用 smart-popup 翻译</string>
             </dict>
             <key>NSMessage</key>
             <string>translateSelection</string>
             <key>NSPortName</key>
-            <string>popup-trans</string>
+            <string>smart-popup</string>
             <key>NSSendTypes</key>
             <array>
                 <string>NSStringPboardType</string>

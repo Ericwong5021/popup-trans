@@ -67,12 +67,16 @@ final class SelectionMonitor {
     }
 
     func translateCurrentSelection() {
+        performCurrentSelection(action: model.action(for: .translate))
+    }
+
+    func performCurrentSelection(action: SmartAction) {
         presenter.hideTransientPanels()
         if let text = selectedText(), !text.isEmpty {
-            model.translate(text: text, anchor: NSEvent.mouseLocation)
+            model.perform(action: action, text: text, anchor: NSEvent.mouseLocation)
             return
         }
-        copySelectionAndTranslate()
+        copySelectionAndPerform(action: action)
     }
 
     private func scheduleSelectionCapture() {
@@ -118,7 +122,12 @@ final class SelectionMonitor {
             Task { @MainActor [weak self] in
                 try? await Task.sleep(nanoseconds: 140_000_000)
                 guard let text = NSPasteboard.general.string(forType: .string), !text.isEmpty else { return }
-                self?.model.translate(text: text, anchor: NSEvent.mouseLocation)
+                guard let self else { return }
+                self.model.perform(
+                    action: self.model.action(for: .translate),
+                    text: text,
+                    anchor: NSEvent.mouseLocation
+                )
             }
             lastCopyTime = 0
         } else {
@@ -141,7 +150,11 @@ final class SelectionMonitor {
               Date.timeIntervalSinceReferenceDate - selection.capturedAt < 5 else { return }
 
         presenter.hideAction()
-        model.translate(text: selection.text, anchor: selection.point)
+        model.perform(
+            action: model.action(for: .translate),
+            text: selection.text,
+            anchor: selection.point
+        )
     }
 
     private func selectedText() -> String? {
@@ -161,9 +174,14 @@ final class SelectionMonitor {
         return selectedValue as? String
     }
 
-    private func copySelectionAndTranslate() {
+    private func copySelectionAndPerform(action: SmartAction) {
         guard AXIsProcessTrusted() else {
-            presenter.showError(source: "", message: "请先在设置中开启辅助功能权限", anchor: NSEvent.mouseLocation)
+            presenter.showError(
+                source: "",
+                action: action,
+                message: "请先在设置中开启辅助功能权限",
+                anchor: NSEvent.mouseLocation
+            )
             return
         }
         let source = CGEventSource(stateID: .combinedSessionState)
@@ -177,7 +195,7 @@ final class SelectionMonitor {
         Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: 160_000_000)
             guard let text = NSPasteboard.general.string(forType: .string), !text.isEmpty else { return }
-            self?.model.translate(text: text, anchor: NSEvent.mouseLocation)
+            self?.model.perform(action: action, text: text, anchor: NSEvent.mouseLocation)
         }
     }
 }

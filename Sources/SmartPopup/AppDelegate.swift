@@ -11,7 +11,7 @@ final class SettingsWindowController: NSWindowController {
             backing: .buffered,
             defer: false
         )
-        window.title = "popup-trans 设置"
+        window.title = "smart-popup 设置"
         window.contentView = NSHostingView(rootView: content)
         window.contentMinSize = NSSize(width: 820, height: 420)
         window.contentMaxSize = NSSize(width: 820, height: 420)
@@ -73,6 +73,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         selectionMonitor?.translateCurrentSelection()
     }
 
+    @objc func explainCurrentSelection() {
+        selectionMonitor?.performCurrentSelection(action: model.action(for: .explain))
+    }
+
+    @objc func askCurrentSelection() {
+        selectionMonitor?.performCurrentSelection(action: model.action(for: .ask))
+    }
+
     @objc func openAccessibilitySettings() {
         model.openAccessibilitySettings()
     }
@@ -87,7 +95,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         error: AutoreleasingUnsafeMutablePointer<NSString?>
     ) {
         guard let text = pasteboard.string(forType: .string), !text.isEmpty else {
-            error.pointee = "没有可翻译的文字" as NSString
+            error.pointee = "没有可处理的文字" as NSString
             return
         }
         model.translate(text: text, anchor: NSEvent.mouseLocation)
@@ -96,9 +104,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func configureStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let button = item.button {
-            button.image = NSImage(systemSymbolName: "character.book.closed.fill", accessibilityDescription: "popup-trans")
+            button.image = NSImage(systemSymbolName: "wand.and.stars", accessibilityDescription: "smart-popup")
             button.image?.isTemplate = true
-            button.toolTip = "popup-trans"
+            button.toolTip = "smart-popup"
         }
 
         let menu = NSMenu()
@@ -108,6 +116,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         translateItem.keyEquivalentModifierMask = [.command, .option]
         translateItem.target = self
         menu.addItem(translateItem)
+
+        let explainItem = NSMenuItem(title: "解释当前选中内容", action: #selector(explainCurrentSelection), keyEquivalent: "")
+        explainItem.target = self
+        menu.addItem(explainItem)
+
+        let askItem = NSMenuItem(title: "就当前选中内容提问…", action: #selector(askCurrentSelection), keyEquivalent: "")
+        askItem.target = self
+        menu.addItem(askItem)
+
+        menu.addItem(.separator())
 
         let settingsItem = NSMenuItem(title: "设置…", action: #selector(showSettings), keyEquivalent: ",")
         settingsItem.target = self
@@ -119,7 +137,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(permissionItem)
 
         menu.addItem(.separator())
-        let quitItem = NSMenuItem(title: "退出 popup-trans", action: #selector(quitApplication), keyEquivalent: "q")
+        let quitItem = NSMenuItem(title: "退出 smart-popup", action: #selector(quitApplication), keyEquivalent: "q")
         quitItem.target = self
         menu.addItem(quitItem)
 

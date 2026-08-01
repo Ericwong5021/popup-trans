@@ -19,6 +19,13 @@ final class AppModel: ObservableObject {
     @Published var model: String
     @Published var targetLanguage: String
     @Published var alternateLanguage: String
+    @Published var popupActions: [SmartAction] {
+        didSet {
+            if let data = try? JSONEncoder().encode(popupActions) {
+                defaults.set(data, forKey: Keys.popupActions)
+            }
+        }
+    }
     @Published var selectionPopupEnabled: Bool {
         didSet { defaults.set(selectionPopupEnabled, forKey: Keys.selectionPopupEnabled) }
     }
@@ -35,20 +42,28 @@ final class AppModel: ObservableObject {
     @Published private(set) var launchAtLogin = false
     @Published private(set) var connectionState: ConnectionState = .idle
     @Published private(set) var configurationMessage = ""
+    @Published private(set) var actionConfigurationMessage = ""
 
     weak var presenter: PopupCoordinator?
 
+    var enabledActions: [SmartAction] {
+        popupActions.filter(\.isEnabled)
+    }
+
     private let defaults = UserDefaults.standard
-    private let client = TranslationClient()
+    private let client = AIClient()
     private let environmentAPIKey: String
 
     private init() {
-        environmentAPIKey = ProcessInfo.processInfo.environment["POPUPTRANS_API_KEY"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let environment = ProcessInfo.processInfo.environment
+        environmentAPIKey = (environment["SMARTPOPUP_API_KEY"] ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
         baseURL = defaults.string(forKey: Keys.baseURL) ?? "https://api.openai.com"
         apiKey = environmentAPIKey.isEmpty ? SettingsStore.readAPIKey() : environmentAPIKey
         model = defaults.string(forKey: Keys.model) ?? "gpt-4o-mini"
         targetLanguage = defaults.string(forKey: Keys.targetLanguage) ?? "简体中文"
         alternateLanguage = defaults.string(forKey: Keys.alternateLanguage) ?? "英语"
+        popupActions = SmartAction.restored(from: defaults.data(forKey: Keys.popupActions))
         selectionPopupEnabled = defaults.object(forKey: Keys.selectionPopupEnabled) as? Bool ?? true
         doubleCopyEnabled = defaults.object(forKey: Keys.doubleCopyEnabled) as? Bool ?? true
         popupDelay = defaults.object(forKey: Keys.popupDelay) as? Double ?? 0.3
@@ -118,7 +133,7 @@ final class AppModel: ObservableObject {
             defaults.set(model, forKey: Keys.model)
             defaults.set(targetLanguage, forKey: Keys.targetLanguage)
             defaults.set(alternateLanguage, forKey: Keys.alternateLanguage)
-            configurationMessage = environmentAPIKey.isEmpty ? "配置已保存到 ~/.popup-trans/setting.json" : "配置已保存，本次 API Key 来自进程环境"
+            configurationMessage = environmentAPIKey.isEmpty ? "配置已保存到 ~/.smart-popup/setting.json" : "配置已保存，本次 API Key 来自进程环境"
             connectionState = .idle
             return true
         } catch {
@@ -130,10 +145,15 @@ final class AppModel: ObservableObject {
     func testConnection() {
         guard saveAPIConfiguration() else { return }
         let configuration = currentConfiguration()
+        let action = action(for: .translate)
         connectionState = .testing
         Task {
             do {
-                let result = try await client.translate("Open source tools respect user choice.", configuration: configuration)
+                let result = try await client.run(
+                    "Open source tools respect user choice.",
+                    action: action,
+                    configuration: configuration
+                )
                 connectionState = .success(result)
             } catch {
                 connectionState = .failure(error.localizedDescription)
@@ -141,29 +161,139 @@ final class AppModel: ObservableObject {
         }
     }
 
+    func action(for kind: SmartActionKind) -> SmartAction {
+        popupActions.first(where: { $0.kind == kind })
+            ?? SmartAction.builtIns.first(where: { $0.kind == kind })
+            ?? SmartAction.builtIns[0]
+    }
+
     func translate(text: String, anchor: NSPoint? = nil) {
+        perform(action: action(for: .translate), text: text, anchor: anchor)
+    }
+
+    func perform(
+        action: SmartAction,
+        text: String,
+        anchor: NSPoint? = nil,
+        question: String? = nil
+    ) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
+        let cleanedQuestion = question?.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            presenter?.showError(source: trimmed, message: "请先在 API 设置中填写并保存 API Key", anchor: anchor)
+            presenter?.showError(
+                source: trimmed,
+                action: action,
+                question: cleanedQuestion,
+                message: "请先在 API 设置中填写并保存 API Key",
+                anchor: anchor
+            )
+            return
+        }
+
+        if action.kind == .ask, cleanedQuestion?.isEmpty != false {
+            presenter?.showQuestion(source: trimmed, action: action, anchor: anchor)
             return
         }
 
         let limited = String(trimmed.prefix(20_000))
         let configuration = currentConfiguration()
-        presenter?.showLoading(source: limited, anchor: anchor)
+        presenter?.showLoading(source: limited, action: action, question: cleanedQuestion, anchor: anchor)
         Task {
             do {
-                let result = try await client.translate(limited, configuration: configuration)
-                presenter?.showResult(source: limited, result: result)
+                let result = try await client.run(
+                    limited,
+                    action: action,
+                    question: cleanedQuestion,
+                    configuration: configuration
+                )
+                presenter?.showResult(source: limited, result: result, action: action)
             } catch {
-                presenter?.showError(source: limited, message: error.localizedDescription, anchor: anchor)
+                presenter?.showError(
+                    source: limited,
+                    action: action,
+                    question: cleanedQuestion,
+                    message: error.localizedDescription,
+                    anchor: anchor
+                )
             }
         }
     }
 
-    private func currentConfiguration() -> TranslationConfiguration {
-        TranslationConfiguration(
+    @discardableResult
+    func saveCustomAction(
+        id: String?,
+        title: String,
+        icon: String,
+        prompt: String
+    ) -> Bool {
+        let cleanedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanedPrompt = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanedTitle.isEmpty else {
+            actionConfigurationMessage = "请输入功能名称"
+            return false
+        }
+        guard !cleanedPrompt.isEmpty else {
+            actionConfigurationMessage = "请输入提示词"
+            return false
+        }
+
+        if let id,
+           let index = popupActions.firstIndex(where: { $0.id == id && $0.kind == .custom }) {
+            popupActions[index].title = String(cleanedTitle.prefix(12))
+            popupActions[index].icon = icon
+            popupActions[index].prompt = String(cleanedPrompt.prefix(4_000))
+            actionConfigurationMessage = "自定义功能已更新"
+            return true
+        }
+
+        guard popupActions.filter({ $0.kind == .custom }).count < 8 else {
+            actionConfigurationMessage = "最多添加 8 个自定义功能"
+            return false
+        }
+        popupActions.append(SmartAction(
+            id: "custom.\(UUID().uuidString.lowercased())",
+            title: String(cleanedTitle.prefix(12)),
+            icon: icon,
+            prompt: String(cleanedPrompt.prefix(4_000)),
+            isEnabled: true,
+            kind: .custom
+        ))
+        actionConfigurationMessage = "自定义功能已添加"
+        return true
+    }
+
+    func setActionEnabled(_ id: String, enabled: Bool) {
+        guard let index = popupActions.firstIndex(where: { $0.id == id }) else { return }
+        if !enabled, popupActions.filter(\.isEnabled).count == 1 {
+            actionConfigurationMessage = "浮窗中至少保留一个功能"
+            return
+        }
+        popupActions[index].isEnabled = enabled
+        actionConfigurationMessage = enabled ? "功能已显示在浮窗" : "功能已从浮窗隐藏"
+    }
+
+    func moveAction(_ id: String, offset: Int) {
+        guard let index = popupActions.firstIndex(where: { $0.id == id }) else { return }
+        let target = index + offset
+        guard popupActions.indices.contains(target) else { return }
+        let action = popupActions.remove(at: index)
+        popupActions.insert(action, at: target)
+        actionConfigurationMessage = "功能顺序已更新"
+    }
+
+    func removeCustomAction(_ id: String) {
+        guard let action = popupActions.first(where: { $0.id == id && $0.kind == .custom }) else { return }
+        if action.isEnabled, popupActions.filter(\.isEnabled).count == 1 {
+            actionConfigurationMessage = "浮窗中至少保留一个功能"
+            return
+        }
+        popupActions.removeAll(where: { $0.id == id })
+        actionConfigurationMessage = "自定义功能已删除"
+    }
+
+    private func currentConfiguration() -> AIConfiguration {
+        AIConfiguration(
             baseURL: baseURL,
             apiKey: apiKey,
             model: model,
@@ -178,6 +308,7 @@ private enum Keys {
     static let model = "api.model"
     static let targetLanguage = "translation.targetLanguage"
     static let alternateLanguage = "translation.alternateLanguage"
+    static let popupActions = "actions.items.v1"
     static let selectionPopupEnabled = "behavior.selectionPopupEnabled"
     static let doubleCopyEnabled = "behavior.doubleCopyEnabled"
     static let popupDelay = "behavior.popupDelay"

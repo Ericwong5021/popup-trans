@@ -2,17 +2,17 @@
 import PackageDescription
 
 let package = Package(
-    name: "popup-trans",
+    name: "smart-popup",
     platforms: [
         .macOS(.v14)
     ],
     products: [
-        .executable(name: "popup-trans", targets: ["PopupTrans"])
+        .executable(name: "smart-popup", targets: ["SmartPopup"])
     ],
     targets: [
         .executableTarget(
-            name: "PopupTrans",
-            path: "Sources/PopupTrans"
+            name: "SmartPopup",
+            path: "Sources/SmartPopup"
         )
     ]
 )
