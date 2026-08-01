@@ -6,13 +6,15 @@ final class SettingsWindowController: NSWindowController {
     init(model: AppModel) {
         let content = SettingsView().environmentObject(model)
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 720, height: 520),
+            contentRect: NSRect(x: 0, y: 0, width: 820, height: 420),
             styleMask: [.titled, .closable, .miniaturizable],
             backing: .buffered,
             defer: false
         )
         window.title = "popup-trans 设置"
         window.contentView = NSHostingView(rootView: content)
+        window.contentMinSize = NSSize(width: 820, height: 420)
+        window.contentMaxSize = NSSize(width: 820, height: 420)
         window.isReleasedWhenClosed = false
         window.center()
         window.standardWindowButton(.zoomButton)?.isHidden = true

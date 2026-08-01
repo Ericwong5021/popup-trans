@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 enum SettingsTab: String, CaseIterable, Identifiable {
@@ -55,7 +56,7 @@ struct SettingsView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .frame(width: 720, height: 520)
+        .frame(width: 820, height: 420)
         .background(Color(nsColor: .windowBackgroundColor))
         .tint(BrandStyle.accent)
         .onAppear {
@@ -64,18 +65,18 @@ struct SettingsView: View {
     }
 
     private var header: some View {
-        HStack(spacing: 18) {
-            HStack(spacing: 10) {
+        HStack(spacing: 16) {
+            HStack(spacing: 9) {
                 Image(systemName: "character.book.closed.fill")
-                    .font(.system(size: 20, weight: .semibold))
+                    .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(BrandStyle.accent)
-                    .frame(width: 36, height: 36)
-                    .background(BrandStyle.softAccent, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .frame(width: 32, height: 32)
+                    .background(BrandStyle.softAccent, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                 VStack(alignment: .leading, spacing: 1) {
                     Text("popup-trans")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.system(size: 14, weight: .semibold))
                     Text("选中即译")
-                        .font(.system(size: 11))
+                        .font(.system(size: 10))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -87,14 +88,15 @@ struct SettingsView: View {
                     Button {
                         selectedTab = tab
                     } label: {
-                        VStack(spacing: 4) {
+                        HStack(spacing: 6) {
                             Image(systemName: tab.icon)
-                                .font(.system(size: 16, weight: .medium))
+                                .font(.system(size: 14, weight: .medium))
                             Text(tab.title)
                                 .font(.system(size: 11, weight: .medium))
                         }
                         .foregroundStyle(selectedTab == tab ? BrandStyle.accent : Color.secondary)
-                        .frame(width: 68, height: 46)
+                        .padding(.horizontal, 12)
+                        .frame(height: 40)
                         .background(
                             selectedTab == tab ? BrandStyle.softAccent : Color.clear,
                             in: RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -107,7 +109,7 @@ struct SettingsView: View {
             }
         }
         .padding(.horizontal, 20)
-        .padding(.vertical, 12)
+        .padding(.vertical, 8)
     }
 }
 
@@ -190,7 +192,7 @@ struct APISettingsView: View {
                             .foregroundStyle(BrandStyle.accent)
                     }
                     .padding(.horizontal, 10)
-                    .frame(height: 34)
+                    .frame(height: 28)
                     .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 }
 
@@ -205,7 +207,7 @@ struct APISettingsView: View {
                 }
 
                 SettingsField(label: "API Key") {
-                    HStack(spacing: 8) {
+                    HStack(spacing: 6) {
                         Group {
                             if showsKey {
                                 TextField("sk-…", text: $model.apiKey)
@@ -218,7 +220,7 @@ struct APISettingsView: View {
                             showsKey.toggle()
                         } label: {
                             Image(systemName: showsKey ? "eye.slash" : "eye")
-                                .frame(width: 24, height: 24)
+                                .frame(width: 28, height: 28)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(showsKey ? "隐藏 API Key" : "显示 API Key")
@@ -227,35 +229,44 @@ struct APISettingsView: View {
             }
 
             SettingsSection(title: "语言") {
-                HStack(spacing: 14) {
+                HStack(spacing: 12) {
                     Picker("默认翻译为", selection: $model.targetLanguage) {
                         ForEach(languages, id: \.self) { Text($0) }
                     }
                     Picker("原文已是目标语言时", selection: $model.alternateLanguage) {
                         ForEach(languages, id: \.self) { Text($0) }
                     }
-                }
-            }
+                    Spacer(minLength: 8)
 
-            HStack(spacing: 12) {
-                ConnectionStatusView(state: model.connectionState)
-                Spacer()
-                Button("测试连接") {
-                    model.testConnection()
-                }
-                .controlSize(.large)
-                .disabled(model.connectionState == .testing)
-                Button("保存配置") {
-                    model.saveAPIConfiguration()
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-            }
-
-            if !model.configurationMessage.isEmpty {
-                Text(model.configurationMessage)
+                    Group {
+                        if model.connectionState == .idle {
+                            if !model.configurationMessage.isEmpty {
+                                Label(
+                                    model.configurationMessage.hasPrefix("配置已保存") ? "配置已保存" : model.configurationMessage,
+                                    systemImage: "checkmark.circle.fill"
+                                )
+                                .foregroundStyle(BrandStyle.accent)
+                            }
+                        } else {
+                            ConnectionStatusView(state: model.connectionState)
+                        }
+                    }
                     .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+
+                    Button("测试连接") {
+                        model.testConnection()
+                    }
+                    .controlSize(.regular)
+                    .fixedSize()
+                    .disabled(model.connectionState == .testing)
+                    Button("保存配置") {
+                        model.saveAPIConfiguration()
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.regular)
+                    .fixedSize()
+                }
             }
         }
     }
@@ -263,6 +274,7 @@ struct APISettingsView: View {
 
 struct PopupSettingsView: View {
     @EnvironmentObject private var model: AppModel
+    private let previewText = "Select any sentence to translate"
 
     var body: some View {
         SettingsPage(title: "弹出菜单", subtitle: "保持低打扰，同时保留键盘与右键菜单入口") {
@@ -294,7 +306,7 @@ struct PopupSettingsView: View {
                     VStack(alignment: .leading, spacing: 5) {
                         Text("使用 popup-trans 翻译")
                             .font(.system(size: 13, weight: .semibold))
-                        Text("在支持 macOS 服务的应用中，选中文字后右键，选择“服务”中的翻译命令。")
+                        Text("在外部应用中，选中文字后右键，选择“服务”中的翻译命令；本页预览可直接右键。")
                             .font(.system(size: 12))
                             .foregroundStyle(.secondary)
                     }
@@ -303,18 +315,77 @@ struct PopupSettingsView: View {
 
             SettingsSection(title: "预览") {
                 HStack(spacing: 10) {
-                    Text("Select any sentence to translate")
-                        .font(.system(size: 13))
-                        .textSelection(.enabled)
+                    PreviewSelectableText(text: previewText) { text in
+                        model.translate(text: text, anchor: NSEvent.mouseLocation)
+                    }
+                    .frame(width: 220, height: 20, alignment: .leading)
                     Spacer()
-                    Text("译")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 34, height: 32)
-                        .background(BrandStyle.accent, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    Button {
+                        model.translate(text: previewText, anchor: NSEvent.mouseLocation)
+                    } label: {
+                        Text("译")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 34, height: 32)
+                            .background(BrandStyle.accent, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("翻译预览文字")
                 }
             }
         }
+    }
+}
+
+private struct PreviewSelectableText: NSViewRepresentable {
+    let text: String
+    let onTranslate: (String) -> Void
+
+    func makeNSView(context: Context) -> PreviewTextView {
+        let view = PreviewTextView()
+        view.isEditable = false
+        view.isSelectable = true
+        view.drawsBackground = false
+        view.textContainerInset = .zero
+        view.textContainer?.lineFragmentPadding = 0
+        view.font = .systemFont(ofSize: 13)
+        view.string = text
+        view.translateAction = onTranslate
+        return view
+    }
+
+    func updateNSView(_ view: PreviewTextView, context: Context) {
+        view.string = text
+        view.translateAction = onTranslate
+    }
+}
+
+private final class PreviewTextView: NSTextView {
+    var translateAction: ((String) -> Void)?
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        let menu = super.menu(for: event) ?? NSMenu()
+        let item = NSMenuItem(
+            title: "使用 popup-trans 翻译",
+            action: #selector(translateSelectedText),
+            keyEquivalent: ""
+        )
+        item.image = NSImage(systemSymbolName: "character.book.closed.fill", accessibilityDescription: nil)
+        item.target = self
+        menu.insertItem(item, at: 0)
+        menu.insertItem(.separator(), at: 1)
+        return menu
+    }
+
+    @objc private func translateSelectedText() {
+        let range = selectedRange()
+        let selected: String
+        if range.length > 0, let swiftRange = Range(range, in: string) {
+            selected = String(string[swiftRange])
+        } else {
+            selected = string
+        }
+        translateAction?(selected)
     }
 }
 
@@ -351,19 +422,20 @@ struct SettingsPage<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title)
-                        .font(.system(size: 20, weight: .semibold))
-                    Text(subtitle)
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
-                }
-                content
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text(title)
+                    .font(.system(size: 18, weight: .semibold))
+                Text(subtitle)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
-            .padding(24)
+            content
         }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 
@@ -372,17 +444,17 @@ struct SettingsSection<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 6) {
             Text(title)
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(.secondary)
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 8) {
                 content
             }
-            .padding(16)
+            .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(BrandStyle.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .shadow(color: .black.opacity(0.08), radius: 3, y: 1)
+            .background(BrandStyle.panel, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .shadow(color: .black.opacity(0.07), radius: 3, y: 1)
         }
     }
 }
@@ -392,12 +464,14 @@ struct SettingsField<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        HStack(spacing: 12) {
             Text(label)
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
+                .frame(width: 62, alignment: .trailing)
             content
         }
+        .frame(height: 28)
     }
 }
 
