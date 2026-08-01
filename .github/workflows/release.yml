@@ -1,0 +1,57 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish
+    runs-on: macos-15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Validate version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          APP_VERSION="$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Resources/Info.plist)"
+          test "$RELEASE_TAG" = "v$APP_VERSION"
+
+      - name: Build universal app
+        run: |
+          set -euo pipefail
+          zsh scripts/build-app.sh
+          swift build -c release --triple x86_64-apple-macosx14.0 --scratch-path .build/x86_64
+          lipo -create \
+            .build/smart-popup.app/Contents/MacOS/smart-popup \
+            .build/x86_64/x86_64-apple-macosx/release/smart-popup \
+            -output .build/smart-popup-universal
+          mv .build/smart-popup-universal .build/smart-popup.app/Contents/MacOS/smart-popup
+          codesign --force --deep --sign - .build/smart-popup.app
+          codesign --verify --deep --strict .build/smart-popup.app
+          test "$(lipo -archs .build/smart-popup.app/Contents/MacOS/smart-popup)" = "x86_64 arm64"
+
+      - name: Package app
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          ARCHIVE="dist/smart-popup-$RELEASE_TAG-macos.zip"
+          ditto -c -k --sequesterRsrc --keepParent .build/smart-popup.app "$ARCHIVE"
+          shasum -a 256 "$ARCHIVE" > "$ARCHIVE.sha256"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: gh release create "$RELEASE_TAG" dist/* --verify-tag --generate-notes --title "smart-popup $RELEASE_TAG"
