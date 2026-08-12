@@ -50,6 +50,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSUpdateDynamicServices()
         configureStatusItem()
         settingsController?.present()
+        if !model.accessibilityGranted {
+            model.requestAccessibilityAccess()
+        }
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        let wasGranted = model.accessibilityGranted
+        model.refreshSystemState()
+        if !wasGranted, model.accessibilityGranted {
+            selectionMonitor?.start()
+        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
