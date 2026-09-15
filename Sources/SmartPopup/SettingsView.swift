@@ -31,12 +31,6 @@ enum SettingsTab: String, CaseIterable, Identifiable {
     }
 }
 
-enum BrandStyle {
-    static let accent = Color(red: 0.08, green: 0.57, blue: 0.51)
-    static let softAccent = Color(red: 0.90, green: 0.97, blue: 0.95)
-    static let panel = Color(nsColor: .controlBackgroundColor)
-}
-
 struct SettingsView: View {
     @EnvironmentObject private var model: AppModel
     @State private var selectedTab: SettingsTab = .general
@@ -67,20 +61,19 @@ struct SettingsView: View {
         .onAppear {
             model.refreshSystemState()
         }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            model.refreshSystemState()
+        }
     }
 
     private var header: some View {
         HStack(spacing: 16) {
             HStack(spacing: 9) {
-                Image(systemName: "wand.and.stars")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(BrandStyle.accent)
-                    .frame(width: 32, height: 32)
-                    .background(BrandStyle.softAccent, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                ClikyMarkView(size: 32)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("smart-popup")
+                    Text(AppBrand.name)
                         .font(.system(size: 14, weight: .semibold))
-                    Text("选中即用")
+                    Text(AppBrand.tagline)
                         .font(.system(size: 10))
                         .foregroundStyle(.secondary)
                 }
@@ -88,28 +81,28 @@ struct SettingsView: View {
 
             Spacer()
 
-            HStack(spacing: 6) {
-                ForEach(SettingsTab.allCases) { tab in
-                    Button {
-                        selectedTab = tab
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: tab.icon)
-                                .font(.system(size: 14, weight: .medium))
-                            Text(tab.title)
-                                .font(.system(size: 11, weight: .medium))
+            AdaptiveGlassContainer(spacing: 6) {
+                HStack(spacing: 6) {
+                    ForEach(SettingsTab.allCases) { tab in
+                        Button {
+                            selectedTab = tab
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: tab.icon)
+                                    .font(.system(size: 14, weight: .medium))
+                                Text(tab.title)
+                                    .font(.system(size: 11, weight: .medium))
+                            }
+                            .settingsTabForeground(isSelected: selectedTab == tab)
+                            .padding(.horizontal, 12)
+                            .frame(height: 40)
+                            .settingsTabBackground(isSelected: selectedTab == tab)
+                            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                         }
-                        .foregroundStyle(selectedTab == tab ? BrandStyle.accent : Color.secondary)
-                        .padding(.horizontal, 12)
-                        .frame(height: 40)
-                        .background(
-                            selectedTab == tab ? BrandStyle.softAccent : Color.clear,
-                            in: RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        )
-                        .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .buttonStyle(.plain)
+                        .focusEffectDisabled()
+                        .accessibilityLabel(tab.title)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(tab.title)
                 }
             }
         }
@@ -118,11 +111,41 @@ struct SettingsView: View {
     }
 }
 
+private extension View {
+    @ViewBuilder
+    func settingsTabBackground(isSelected: Bool) -> some View {
+        if #available(macOS 26.0, *) {
+            if isSelected {
+                glassEffect(
+                    .regular.tint(BrandStyle.accent.opacity(0.18)).interactive(),
+                    in: .rect(cornerRadius: 10)
+                )
+            } else {
+                glassEffect(.clear.interactive(), in: .rect(cornerRadius: 10))
+            }
+        } else {
+            background(
+                isSelected ? BrandStyle.softAccent : Color.clear,
+                in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+            )
+        }
+    }
+
+    @ViewBuilder
+    func settingsTabForeground(isSelected: Bool) -> some View {
+        if #available(macOS 26.0, *) {
+            foregroundStyle(isSelected ? Color.primary : Color.secondary)
+        } else {
+            foregroundStyle(isSelected ? BrandStyle.accent : Color.secondary)
+        }
+    }
+}
+
 struct GeneralSettingsView: View {
     @EnvironmentObject private var model: AppModel
 
     var body: some View {
-        SettingsPage(title: "通用", subtitle: "让 smart-popup 常驻菜单栏，随时处理选中文字") {
+        SettingsPage(title: "通用", subtitle: "让 \(AppBrand.name) 常驻菜单栏，随时处理选中文字") {
             SettingsSection(title: "系统权限") {
                 HStack(spacing: 14) {
                     Image(systemName: model.accessibilityGranted ? "checkmark.shield.fill" : "exclamationmark.shield.fill")
@@ -152,7 +175,7 @@ struct GeneralSettingsView: View {
             }
 
             SettingsSection(title: "启动") {
-                Toggle("登录时启动 smart-popup", isOn: Binding(
+                Toggle("登录时启动 \(AppBrand.name)", isOn: Binding(
                     get: { model.launchAtLogin },
                     set: { model.setLaunchAtLogin($0) }
                 ))
@@ -187,7 +210,7 @@ struct APISettingsView: View {
     private let languages = ["简体中文", "繁體中文", "英语", "日语", "韩语", "法语", "德语", "西班牙语"]
 
     var body: some View {
-        SettingsPage(title: "大模型", subtitle: "使用你自己的兼容 OpenAI API，配置保存在 ~/.smart-popup/setting.json") {
+        SettingsPage(title: "大模型", subtitle: "使用你自己的兼容 OpenAI API，配置保存在 \(AppBrand.configurationPath)") {
             SettingsSection(title: "连接") {
                 SettingsField(label: "协议类型") {
                     HStack {
@@ -316,7 +339,7 @@ struct PopupSettingsView: View {
                         .font(.system(size: 20))
                         .foregroundStyle(BrandStyle.accent)
                     VStack(alignment: .leading, spacing: 5) {
-                        Text("使用 smart-popup 翻译")
+                        Text("使用 \(AppBrand.name) 翻译")
                             .font(.system(size: 13, weight: .semibold))
                         Text("在外部应用中，选中文字后右键，选择“服务”中的翻译命令；本页预览可直接右键。")
                             .font(.system(size: 12))
@@ -375,11 +398,11 @@ private final class PreviewTextView: NSTextView {
     override func menu(for event: NSEvent) -> NSMenu? {
         let menu = super.menu(for: event) ?? NSMenu()
         let item = NSMenuItem(
-            title: "使用 smart-popup 翻译",
+            title: "使用 \(AppBrand.name) 翻译",
             action: #selector(translateSelectedText),
             keyEquivalent: ""
         )
-        item.image = NSImage(systemSymbolName: "wand.and.stars", accessibilityDescription: nil)
+        item.image = AppBrand.statusBarImage()
         item.target = self
         menu.insertItem(item, at: 0)
         menu.insertItem(.separator(), at: 1)
@@ -402,12 +425,11 @@ struct AboutView: View {
     var body: some View {
         VStack(spacing: 16) {
             Spacer()
-            Image(systemName: "wand.and.stars")
-                .font(.system(size: 42, weight: .semibold))
-                .foregroundStyle(BrandStyle.accent)
-                .frame(width: 84, height: 84)
-                .background(BrandStyle.softAccent, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            Text("smart-popup")
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable()
+                .interpolation(.high)
+                .frame(width: 88, height: 88)
+            Text(AppBrand.name)
                 .font(.system(size: 24, weight: .semibold))
             Text("版本 0.1.0")
                 .font(.system(size: 12))
@@ -415,7 +437,7 @@ struct AboutView: View {
             Text("开源、BYOK、原生 macOS 智能浮窗")
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
-            Text("API Key 保存在 ~/.smart-popup/setting.json，请求只发送到你配置的服务。")
+            Text("API Key 保存在 \(AppBrand.configurationPath)，请求只发送到你配置的服务。")
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
             Spacer()

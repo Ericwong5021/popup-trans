@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct SmartPopupApp: App {
+struct ClikyApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     var body: some Scene {

@@ -55,8 +55,12 @@ final class AppModel: ObservableObject {
     private let environmentAPIKey: String
 
     private init() {
+        Self.migrateLegacyDefaults(into: defaults)
         let environment = ProcessInfo.processInfo.environment
-        environmentAPIKey = (environment["SMARTPOPUP_API_KEY"] ?? "")
+        environmentAPIKey = (environment[AppBrand.apiKeyEnvironmentName]
+            ?? environment[AppBrand.legacyClykoAPIKeyEnvironmentName]
+            ?? environment[AppBrand.legacySmartPopupAPIKeyEnvironmentName]
+            ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         baseURL = defaults.string(forKey: Keys.baseURL) ?? "https://api.openai.com"
         apiKey = environmentAPIKey.isEmpty ? SettingsStore.readAPIKey() : environmentAPIKey
@@ -133,7 +137,7 @@ final class AppModel: ObservableObject {
             defaults.set(model, forKey: Keys.model)
             defaults.set(targetLanguage, forKey: Keys.targetLanguage)
             defaults.set(alternateLanguage, forKey: Keys.alternateLanguage)
-            configurationMessage = environmentAPIKey.isEmpty ? "配置已保存到 ~/.smart-popup/setting.json" : "配置已保存，本次 API Key 来自进程环境"
+            configurationMessage = environmentAPIKey.isEmpty ? "配置已保存到 \(AppBrand.configurationPath)" : "配置已保存，本次 API Key 来自进程环境"
             connectionState = .idle
             return true
         } catch {
@@ -301,6 +305,19 @@ final class AppModel: ObservableObject {
             alternateLanguage: alternateLanguage
         )
     }
+
+    private static func migrateLegacyDefaults(into defaults: UserDefaults) {
+        guard !defaults.bool(forKey: Keys.legacyMigrationCompleted) else { return }
+        for suiteName in ["app.clyko.Clyko", "app.smartpopup.SmartPopup"] {
+            guard let legacy = UserDefaults(suiteName: suiteName) else { continue }
+            for key in Keys.migratedKeys where defaults.object(forKey: key) == nil {
+                if let value = legacy.object(forKey: key) {
+                    defaults.set(value, forKey: key)
+                }
+            }
+        }
+        defaults.set(true, forKey: Keys.legacyMigrationCompleted)
+    }
 }
 
 private enum Keys {
@@ -313,4 +330,16 @@ private enum Keys {
     static let doubleCopyEnabled = "behavior.doubleCopyEnabled"
     static let popupDelay = "behavior.popupDelay"
     static let fontSize = "appearance.fontSize"
+    static let legacyMigrationCompleted = "migration.clykoAndSmartPopupDefaults.v2"
+    static let migratedKeys = [
+        baseURL,
+        model,
+        targetLanguage,
+        alternateLanguage,
+        popupActions,
+        selectionPopupEnabled,
+        doubleCopyEnabled,
+        popupDelay,
+        fontSize
+    ]
 }

@@ -1,0 +1,21 @@
+{
+  "tags": {
+    "refs/tags/v0.1.0": {
+      "object": "5d654df1ac05c17226dc39cbc37ba664952ff77a",
+      "commit": "a80f880ec2d8354530eb43ca759ac643f571805c",
+      "kind": "tag",
+      "tag_object": "object a80f880ec2d8354530eb43ca759ac643f571805c\ntype commit\ntag v0.1.0\ntagger Ericwong <970699442@qq.com> 1785608308 +0800\n\nsmart-popup v0.1.0\n"
+    }
+  },
+  "remote_tracking_refs": {
+    "refs/remotes/origin/main": {
+      "object": "5bc85bb65048ee1dcc6b027acb9900b7550ef8b9",
+      "commit": "5bc85bb65048ee1dcc6b027acb9900b7550ef8b9"
+    }
+  },
+  "excluded_generated_refs": [
+    {
+      "reason": "Generated tool checkpoint; latest worktree and explicit stashes archived separately"
+    }
+  ]
+}

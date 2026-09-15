@@ -13,14 +13,15 @@ const demos = {
   },
   polish: {
     label: "润色",
-    text: "Let context surface the next action, so you never have to break focus to search through menus."
+    text: "Let context surface the next action, so you can stay focused instead of searching through menus."
   }
 };
 
 const actions = [...document.querySelectorAll(".demo-action")];
-const panel = document.querySelector(".result-panel");
+const panel = document.querySelector(".demo-result");
 const mode = document.querySelector(".result-mode");
 const result = document.querySelector(".result-text");
+const popover = document.querySelector(".live-popover");
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 let activeIndex = 0;
 let rotation;
@@ -29,7 +30,11 @@ const activate = (index) => {
   activeIndex = index;
   const action = actions[index];
   const demo = demos[action.dataset.action];
-  actions.forEach((item, itemIndex) => item.classList.toggle("is-active", itemIndex === index));
+  actions.forEach((item, itemIndex) => {
+    const isActive = itemIndex === index;
+    item.classList.toggle("is-active", isActive);
+    item.setAttribute("aria-pressed", String(isActive));
+  });
   panel.classList.add("is-refreshing");
   window.setTimeout(() => {
     mode.textContent = `· ${demo.label}`;
@@ -38,10 +43,12 @@ const activate = (index) => {
   }, reduceMotion ? 0 : 150);
 };
 
+const stopRotation = () => window.clearInterval(rotation);
+
 const startRotation = () => {
-  if (reduceMotion) return;
-  window.clearInterval(rotation);
-  rotation = window.setInterval(() => activate((activeIndex + 1) % actions.length), 3200);
+  if (reduceMotion || document.hidden) return;
+  stopRotation();
+  rotation = window.setInterval(() => activate((activeIndex + 1) % actions.length), 3400);
 };
 
 actions.forEach((action, index) => {
@@ -49,6 +56,16 @@ actions.forEach((action, index) => {
     activate(index);
     startRotation();
   });
+});
+
+popover.addEventListener("mouseenter", stopRotation);
+popover.addEventListener("mouseleave", startRotation);
+popover.addEventListener("focusin", stopRotation);
+popover.addEventListener("focusout", startRotation);
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) stopRotation();
+  else startRotation();
 });
 
 const revealItems = document.querySelectorAll("[data-reveal]");
@@ -61,7 +78,7 @@ if (reduceMotion || !("IntersectionObserver" in window)) {
       entry.target.classList.add("is-visible");
       observer.unobserve(entry.target);
     });
-  }, { threshold: 0.14 });
+  }, { threshold: 0.12 });
   revealItems.forEach((item) => observer.observe(item));
 }
 

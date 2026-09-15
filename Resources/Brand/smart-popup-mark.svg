@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+  <title id="title">smart-popup</title>
+  <desc id="desc">A selected text line becoming a spark inside a compact popup</desc>
+  <defs>
+    <mask id="selection-spark">
+      <rect width="1024" height="1024" fill="white"/>
+      <rect x="320" y="416" width="326" height="96" rx="48" fill="black"/>
+      <path d="M700 352C711 395 733 417 776 428C733 439 711 461 700 504C689 461 667 439 624 428C667 417 689 395 700 352Z" fill="black"/>
+    </mask>
+  </defs>
+  <path d="M352 176H672C760.366 176 832 247.634 832 336V544C832 632.366 760.366 704 672 704H620L512 824L404 704H352C263.634 704 192 632.366 192 544V336C192 247.634 263.634 176 352 176Z" fill="#168C7D" mask="url(#selection-spark)"/>
+</svg>

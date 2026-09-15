@@ -66,10 +66,13 @@ final class PopupCoordinator: NSObject {
             defer: false
         )
         configureTransientPanel(panel, level: .popUpMenu)
-        panel.contentView = NSHostingView(rootView: SelectionActionView(actions: actions) { [weak self] action in
-            self?.hideAction()
-            AppModel.shared.perform(action: action, text: text, anchor: point)
-        })
+        panel.contentView = AdaptiveGlass.panelContent(
+            rootView: SelectionActionView(actions: actions) { [weak self] action in
+                self?.hideAction()
+                AppModel.shared.perform(action: action, text: text, anchor: point)
+            },
+            role: .action
+        )
         panel.setFrameOrigin(clampedOrigin(for: size, near: point, gap: 8))
         panel.alphaValue = 0
         panel.orderFrontRegardless()
@@ -102,19 +105,22 @@ final class PopupCoordinator: NSObject {
         )
         configureTransientPanel(panel, level: .popUpMenu)
         panel.onEscape = { [weak self] in self?.hideQuestion() }
-        panel.contentView = NSHostingView(rootView: QuestionComposerView(
-            action: action,
-            cancel: { [weak self] in self?.hideQuestion() },
-            submit: { [weak self] question in
-                self?.hideQuestion()
-                AppModel.shared.perform(
-                    action: action,
-                    text: source,
-                    anchor: point,
-                    question: question
-                )
-            }
-        ))
+        panel.contentView = AdaptiveGlass.panelContent(
+            rootView: QuestionComposerView(
+                action: action,
+                cancel: { [weak self] in self?.hideQuestion() },
+                submit: { [weak self] question in
+                    self?.hideQuestion()
+                    AppModel.shared.perform(
+                        action: action,
+                        text: source,
+                        anchor: point,
+                        question: question
+                    )
+                }
+            ),
+            role: .composer
+        )
         panel.setFrameOrigin(clampedOrigin(for: size, near: point, gap: 10))
         questionPanel = panel
         NSApp.activate(ignoringOtherApps: true)
@@ -218,12 +224,15 @@ final class PopupCoordinator: NSObject {
             configureTransientPanel(panel, level: .popUpMenu)
             panel.becomesKeyOnlyIfNeeded = true
             panel.onEscape = { [weak self] in self?.hideCompact() }
-            panel.contentView = NSHostingView(rootView: CompactResultView(
-                state: state,
-                close: { [weak self] in self?.hideCompact() },
-                retry: { [weak self] in self?.retryLastAction() },
-                expand: { [weak self] in self?.expandResult() }
-            ))
+            panel.contentView = AdaptiveGlass.panelContent(
+                rootView: CompactResultView(
+                    state: state,
+                    close: { [weak self] in self?.hideCompact() },
+                    retry: { [weak self] in self?.retryLastAction() },
+                    expand: { [weak self] in self?.expandResult() }
+                ),
+                role: .compactResult
+            )
             compactPanel = panel
         }
 
@@ -292,7 +301,7 @@ final class PopupCoordinator: NSObject {
                 backing: .buffered,
                 defer: false
             )
-            panel.title = "smart-popup"
+            panel.title = AppBrand.name
             panel.titleVisibility = .hidden
             panel.titlebarAppearsTransparent = true
             panel.level = .floating
@@ -374,12 +383,7 @@ struct SelectionActionView: View {
             }
             .padding(4)
         }
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .stroke(Color.primary.opacity(0.16), lineWidth: 0.7)
-        }
-        .shadow(color: .black.opacity(0.18), radius: 7, y: 2)
+        .adaptiveGlassSurface(.action)
     }
 }
 
@@ -460,18 +464,14 @@ private struct QuestionComposerView: View {
                         in: RoundedRectangle(cornerRadius: 8, style: .continuous)
                     )
                 Button("发送", action: send)
-                    .buttonStyle(.borderedProminent)
+                    .tint(BrandStyle.accent)
+                    .adaptiveGlassButtonStyle(.primary)
                     .controlSize(.regular)
                     .disabled(question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }
         .padding(13)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(Color.primary.opacity(0.14), lineWidth: 0.7)
-        }
-        .shadow(color: .black.opacity(0.2), radius: 10, y: 3)
+        .adaptiveGlassSurface(.composer)
         .onAppear {
             DispatchQueue.main.async {
                 isFocused = true
@@ -577,7 +577,7 @@ struct CompactResultView: View {
                     Button(action: expand) {
                         Label("展开", systemImage: "arrow.up.left.and.arrow.down.right")
                     }
-                    .buttonStyle(.bordered)
+                    .adaptiveGlassButtonStyle(.secondary)
                 }
                 .font(.system(size: 11, weight: .medium))
                 .controlSize(.small)
@@ -586,12 +586,7 @@ struct CompactResultView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(.regularMaterial)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(Color.primary.opacity(0.12), lineWidth: 1)
-        }
+        .adaptiveGlassSurface(.compactResult)
     }
 }
 
@@ -604,9 +599,8 @@ struct SmartResultView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 9) {
-                Image(systemName: "wand.and.stars")
-                    .foregroundStyle(BrandStyle.accent)
-                Text("smart-popup")
+                ClikyMarkView(size: 20)
+                Text(AppBrand.name)
                     .font(.system(size: 13, weight: .semibold))
                 Text("· \(state.action.title)")
                     .font(.system(size: 12))
@@ -694,7 +688,8 @@ struct SmartResultView: View {
                     } label: {
                         Label("复制", systemImage: "doc.on.doc")
                     }
-                    .buttonStyle(.borderedProminent)
+                    .tint(BrandStyle.accent)
+                    .adaptiveGlassButtonStyle(.primary)
                 }
                 .controlSize(.regular)
                 .padding(.horizontal, 16)

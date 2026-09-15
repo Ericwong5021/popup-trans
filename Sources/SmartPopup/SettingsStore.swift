@@ -6,14 +6,22 @@ enum SettingsStore {
     }
 
     private static let directoryURL = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent(".smart-popup", isDirectory: true)
+        .appendingPathComponent(".cliky", isDirectory: true)
     private static let fileURL = directoryURL.appendingPathComponent("setting.json")
+    private static let legacyFileURLs = [".clyko", ".smart-popup"].map {
+        FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent($0, isDirectory: true)
+            .appendingPathComponent("setting.json")
+    }
+
     static func readAPIKey() -> String {
-        guard let data = try? Data(contentsOf: fileURL),
-              let settings = try? JSONDecoder().decode(Settings.self, from: data) else {
-            return ""
+        for candidate in [fileURL] + legacyFileURLs {
+            if let data = try? Data(contentsOf: candidate),
+               let settings = try? JSONDecoder().decode(Settings.self, from: data) {
+                return settings.apiKey
+            }
         }
-        return settings.apiKey
+        return ""
     }
 
     static func saveAPIKey(_ apiKey: String) throws {

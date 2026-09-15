@@ -2,16 +2,16 @@
 import PackageDescription
 
 let package = Package(
-    name: "smart-popup",
+    name: "Cliky",
     platforms: [
         .macOS(.v14)
     ],
     products: [
-        .executable(name: "smart-popup", targets: ["SmartPopup"])
+        .executable(name: "Cliky", targets: ["Cliky"])
     ],
     targets: [
         .executableTarget(
-            name: "SmartPopup",
+            name: "Cliky",
             path: "Sources/SmartPopup"
         )
     ]

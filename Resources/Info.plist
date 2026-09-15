@@ -5,15 +5,17 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>zh_CN</string>
     <key>CFBundleDisplayName</key>
-    <string>smart-popup</string>
+    <string>Cliky</string>
     <key>CFBundleExecutable</key>
-    <string>smart-popup</string>
+    <string>Cliky</string>
     <key>CFBundleIdentifier</key>
     <string>app.smartpopup.SmartPopup</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>smart-popup</string>
+    <string>Cliky</string>
+    <key>CFBundleIconFile</key>
+    <string>Cliky</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
@@ -34,12 +36,12 @@
             <key>NSMenuItem</key>
             <dict>
                 <key>default</key>
-                <string>使用 smart-popup 翻译</string>
+                <string>使用 Cliky 翻译</string>
             </dict>
             <key>NSMessage</key>
             <string>translateSelection</string>
             <key>NSPortName</key>
-            <string>smart-popup</string>
+            <string>Cliky</string>
             <key>NSSendTypes</key>
             <array>
                 <string>NSStringPboardType</string>

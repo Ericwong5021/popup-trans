@@ -3,24 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f3ec">
+  <meta name="theme-color" content="#f7f2e8">
   <meta name="robots" content="noindex">
-  <title>页面未找到｜smart-popup</title>
+  <title>页面未找到｜Cliky</title>
+  <link rel="icon" href="/smart-popup/cliky-mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/smart-popup/styles.css">
   <style>
     .not-found { min-height: 100svh; width: min(760px, calc(100% - 36px)); margin: auto; display: grid; place-items: center; }
     .not-found-inner { width: 100%; }
-    .not-found-code { margin: 0 0 22px; color: var(--accent-dark); font-family: "SF Mono", Menlo, monospace; font-size: 13px; }
-    .not-found h1 { max-width: 9em; margin: 0; font-family: "Avenir Next", "SF Pro Display", -apple-system, "PingFang SC", sans-serif; font-size: clamp(48px, 9vw, 84px); font-weight: 650; line-height: 1.08; }
-    .not-found p { max-width: 32em; margin: 28px 0 34px; color: var(--ink-soft); font-size: 17px; }
+    .not-found-mark { width: 76px; height: 76px; display: block; margin-bottom: 42px; }
+    .not-found-code { margin: 0 0 22px; color: var(--emerald-deep); font-family: "SF Mono", Menlo, monospace; font-size: 11px; letter-spacing: .08em; }
+    .not-found h1 { max-width: 9em; margin: 0; font-family: "Avenir Next", "SF Pro Display", -apple-system, "PingFang SC", sans-serif; font-size: clamp(48px, 9vw, 84px); font-weight: 650; line-height: 1.08; letter-spacing: -.035em; }
+    .not-found p:not(.not-found-code) { max-width: 32em; margin: 28px 0 34px; color: var(--ink-soft); font-size: 17px; }
   </style>
 </head>
 <body>
   <main class="not-found">
     <div class="not-found-inner">
-      <p class="not-found-code">404 · NOT FOUND</p>
+      <img class="not-found-mark" src="/smart-popup/cliky-mark.svg" alt="">
+      <p class="not-found-code">404 · NO CONTEXT FOUND</p>
       <h1>这个浮窗没有找到文字</h1>
-      <p>页面可能已经移动，回到 smart-popup 首页继续。</p>
+      <p>页面可能已经移动，回到 Cliky 首页继续。</p>
       <a class="primary-button" href="/smart-popup/"><span>返回首页</span><span aria-hidden="true">→</span></a>
     </div>
   </main>

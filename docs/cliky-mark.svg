@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+  <title id="title">Cliky</title>
+  <desc id="desc">圆角气泡中有一颗四角星</desc>
+  <path d="M254 196H770C878.248 196 966 283.752 966 392V584C966 692.248 878.248 780 770 780H500L404 876L370 780H254C145.752 780 58 692.248 58 584V392C58 283.752 145.752 196 254 196Z" fill="#168C7D"/>
+  <path d="M512 304C527 368 552 393 616 408C552 423 527 448 512 512C497 448 472 423 408 408C472 393 497 368 512 304Z" fill="#FFFFFF"/>
+</svg>

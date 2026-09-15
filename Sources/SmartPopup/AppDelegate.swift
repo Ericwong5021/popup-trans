@@ -11,7 +11,7 @@ final class SettingsWindowController: NSWindowController {
             backing: .buffered,
             defer: false
         )
-        window.title = "smart-popup 设置"
+        window.title = "\(AppBrand.name) 设置"
         window.contentView = NSHostingView(rootView: content)
         window.contentMinSize = NSSize(width: 820, height: 420)
         window.contentMaxSize = NSSize(width: 820, height: 420)
@@ -115,9 +115,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func configureStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let button = item.button {
-            button.image = NSImage(systemSymbolName: "wand.and.stars", accessibilityDescription: "smart-popup")
-            button.image?.isTemplate = true
-            button.toolTip = "smart-popup"
+            button.image = AppBrand.statusBarImage()
+            button.toolTip = AppBrand.name
         }
 
         let menu = NSMenu()
@@ -148,7 +147,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(permissionItem)
 
         menu.addItem(.separator())
-        let quitItem = NSMenuItem(title: "退出 smart-popup", action: #selector(quitApplication), keyEquivalent: "q")
+        let quitItem = NSMenuItem(title: "退出 \(AppBrand.name)", action: #selector(quitApplication), keyEquivalent: "q")
         quitItem.target = self
         menu.addItem(quitItem)
 
